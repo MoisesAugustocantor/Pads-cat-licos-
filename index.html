@@ -565,6 +565,7 @@
     var audioCtx = null;
     var masterGain = null;
     var activeVoice = null;
+    var allActiveVoices = [];
     var currentKeyIndex = null;
     var scaleMode = "major";
 
@@ -577,7 +578,6 @@
     var masterVolume = 1.0;
     var fadeTime = 1.2;
 
-    // Hide QuickLook notice if opened properly in Safari/HTTP(S)
     if (window.location.protocol === "http:" || window.location.protocol === "https:") {
       var notice = document.getElementById("previewNotice");
       if (notice) notice.style.display = "none";
@@ -674,11 +674,23 @@
       updateDisplay();
     }
 
+    function killAudioElement(audioEl) {
+      try {
+        audioEl.loop = false;
+        audioEl.volume = 0;
+        audioEl.muted = true;
+        audioEl.pause();
+        audioEl.currentTime = 0;
+        audioEl.removeAttribute("src");
+        audioEl.load();
+      } catch (e) {}
+    }
+
     function createVoice(noteIndex) {
       unlockAndInitAudio();
       var note = NOTES[noteIndex];
 
-      // 1. If custom M4A/MP3 is loaded, play 100% pure original file via native HTML5 Audio!
+      // 1. Custom M4A/MP3 native player with rock-solid stop & fade-out on iOS Safari
       if (hasCustomAudio && customAudioUrl) {
         var diff = note.semitone - rootSemitone;
         if (diff > 6) diff -= 12;
@@ -698,35 +710,57 @@
 
         var playPromise = audioEl.play();
         if (playPromise && playPromise.catch) {
-          playPromise.catch(function(err) {
-            alert("O iOS bloqueou o som nesta janela. Abra o arquivo pelo Safari ou GitHub Pages!");
+          playPromise.catch(function() {
+            alert("Toque novamente no pad para liberar o áudio no Safari.");
           });
         }
 
-        return {
+        var stopped = false;
+        var fadeTimer = null;
+        var currentSimVol = masterVolume;
+
+        var voiceObj = {
           noteIndex: noteIndex,
           setVolume: function(v) {
-            audioEl.volume = Math.max(0, Math.min(1, v));
+            if (stopped) return;
+            currentSimVol = Math.max(0, Math.min(1, v));
+            try { audioEl.volume = currentSimVol; } catch (e) {}
           },
           stop: function(customFade) {
-            var releaseMs = Math.max(120, (customFade !== undefined ? customFade : fadeTime) * 1000);
-            var steps = Math.max(3, Math.round(releaseMs / 40));
-            var stepVal = audioEl.volume / steps;
-            var timer = setInterval(function() {
-              var next = audioEl.volume - stepVal;
-              if (next <= 0.01) {
-                clearInterval(timer);
-                audioEl.pause();
-                audioEl.src = "";
-              } else {
-                audioEl.volume = next;
+            if (stopped) return;
+            stopped = true;
+            if (fadeTimer) clearInterval(fadeTimer);
+
+            var releaseMs = (customFade !== undefined ? customFade : fadeTime) * 1000;
+            // If instant stop (<= 150ms) or iOS read-only volume, kill immediately!
+            if (releaseMs <= 150) {
+              killAudioElement(audioEl);
+              return;
+            }
+
+            var steps = Math.max(4, Math.round(releaseMs / 50));
+            var stepVal = currentSimVol / steps;
+            var count = 0;
+
+            fadeTimer = setInterval(function() {
+              count++;
+              currentSimVol = Math.max(0, currentSimVol - stepVal);
+              try { audioEl.volume = currentSimVol; } catch (e) {}
+
+              // Always force-kill when fade finishes (fixes iOS Safari where audioEl.volume is read-only!)
+              if (count >= steps || currentSimVol <= 0.02) {
+                clearInterval(fadeTimer);
+                killAudioElement(audioEl);
               }
-            }, 40);
+            }, 50);
           }
         };
+
+        allActiveVoices.push(voiceObj);
+        return voiceObj;
       }
 
-      // 2. Fallback Built-in Soft Worship Pad (always works immediately even before importing!)
+      // 2. Fallback Built-in Soft Worship Pad
       var now = audioCtx.currentTime;
       var voiceGain = audioCtx.createGain();
       voiceGain.gain.setValueAtTime(0.001, now);
@@ -765,7 +799,7 @@
         oscs.push(osc);
       });
 
-      return {
+      var synthVoice = {
         noteIndex: noteIndex,
         setVolume: function() {},
         stop: function(customFade) {
@@ -779,9 +813,12 @@
               try { o.stop(); o.disconnect(); } catch (e) {}
             });
             try { voiceGain.disconnect(); } catch (e) {}
-          }, (release + 0.15) * 1000);
+          }, (release + 0.1) * 1000);
         }
       };
+
+      allActiveVoices.push(synthVoice);
+      return synthVoice;
     }
 
     function toggleKey(idx) {
@@ -800,10 +837,14 @@
     }
 
     function stopAll() {
-      if (activeVoice) {
-        activeVoice.stop(Math.min(fadeTime, 1.0));
-        activeVoice = null;
+      // Stop active voice and any lingering background voice safely
+      while (allActiveVoices.length > 0) {
+        var v = allActiveVoices.pop();
+        if (v && v.stop) {
+          v.stop(Math.min(fadeTime, 0.8));
+        }
       }
+      activeVoice = null;
       currentKeyIndex = null;
       renderMatrix();
       updateDisplay();
@@ -842,7 +883,6 @@
       document.getElementById("valFade").textContent = fadeTime.toFixed(1) + " s";
     });
 
-    // Safe Storage (localStorage + IndexedDB fallback, works even in file:// preview!)
     function saveAudioSafe(dataUri, fileName, root) {
       try {
         localStorage.setItem("pads_catolicos_uri", dataUri);
@@ -949,7 +989,6 @@
         applyLoadedUI();
       };
       reader.onerror = function() {
-        // Fallback to direct ObjectURL if FileReader is restricted
         customAudioUrl = URL.createObjectURL(file);
         currentDataUri = "";
         currentFileName = file.name;
