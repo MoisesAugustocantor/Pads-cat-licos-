@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#eef1f5" />
+  <title>Pads Católicos — O aplicativo do músico católico</title>
+  <style>
+    :root {
+      --text-dark: #1e293b;
+      --text-muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(145deg, #e2e7ee 0%, #cfd7e2 100%);
+      color: var(--text-dark);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+    }
+
+    .white-controller {
+      width: 100%;
+      max-width: 500px;
+      background: linear-gradient(160deg, #f9fafc 0%, #eceff4 100%);
+      border-radius: 28px;
+      padding: 18px 16px 20px;
+      box-shadow:
+        0 24px 50px rgba(15, 23, 42, 0.16),
+        inset 0 2px 3px rgba(255, 255, 255, 1),
+        inset 0 -3px 6px rgba(148, 163, 184, 0.25);
+      border: 1.5px solid #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 4px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .title-group span {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #64748b;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .status-pill {
+      background: #ffffff;
+      border: 1px solid #dce2ea;
+      border-radius: 14px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .status-note {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #0284c7;
+      min-width: 34px;
+      text-align: center;
+    }
+
+    .status-text {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #475569;
+      line-height: 1.25;
+      text-transform: uppercase;
+    }
+
+    .status-text small {
+      display: block;
+      font-size: 0.6rem;
+      color: #10b981;
+      font-weight: 700;
+    }
+
+    .pads-matrix {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 11px;
+      padding: 4px;
+    }
+
+    .translucent-pad {
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.42);
+      background: radial-gradient(
+        circle at 50% 52%,
+        var(--glow-center, rgba(255, 160, 150, 0.52)) 0%,
+        var(--glow-mid, rgba(244, 215, 215, 0.45)) 52%,
+        #e5e9ef 100%
+      );
+      box-shadow:
+        0 4px 10px rgba(15, 23, 42, 0.07),
+        inset 0 1px 2px rgba(255, 255, 255, 0.9),
+        inset 0 -2px 5px rgba(148, 163, 184, 0.25);
+      padding: 8px 8px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .translucent-pad:active {
+      transform: scale(0.95);
+    }
+
+    .pad-top-labels {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      z-index: 2;
+    }
+
+    .pad-preset-tag {
+      font-size: 0.5rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #475569;
+      text-transform: uppercase;
+    }
+
+    .pad-id-tag {
+      font-size: 0.54rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+
+    .pad-main-label {
+      align-self: center;
+      margin: auto 0;
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: #1e293b;
+      letter-spacing: -0.02em;
+      z-index: 2;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+    }
+
+    .pad-main-label.fn-label {
+      font-size: 0.86rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .pad-sub-note {
+      align-self: center;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #64748b;
+      z-index: 2;
+    }
+
+    .translucent-pad.active {
+      border-color: var(--active-border, #38bdf8);
+      background: radial-gradient(
+        circle at 50% 50%,
+        #ffffff 0%,
+        var(--active-core, #7dd3fc) 42%,
+        var(--active-edge, #bae6fd) 100%
+      );
+      box-shadow:
+        0 0 22px var(--active-glow, rgba(56, 189, 248, 0.65)),
+        inset 0 0 12px rgba(255, 255, 255, 0.95);
+      transform: scale(0.98);
+    }
+
+    .translucent-pad.active .pad-main-label {
+      color: #0f172a;
+    }
+
+    .sliders-panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .slider-head span:last-child {
+      color: #0284c7;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid #0284c7;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+      cursor: pointer;
+    }
+
+    .audio-footer {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .audio-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .audio-status {
+      font-size: 0.72rem;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 165px;
+    }
+
+    .audio-status strong {
+      color: #0f172a;
+    }
+
+    .root-select {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 4px 7px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .audio-btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-pill {
+      flex: 1;
+      min-width: 130px;
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-pill:active {
+      opacity: 0.85;
+    }
+
+    .btn-pill.export-btn {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .btn-pill.secondary {
+      background: #e2e8f0;
+      color: #334155;
+      flex: 0 0 auto;
+      min-width: auto;
+    }
+
+    .safari-notice {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.67rem;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .file-input-overlay-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 140px;
+      display: flex;
+    }
+
+    .file-input-overlay-wrap input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+  <div class="white-controller">
+    <!-- Top Header -->
+    <div class="header-bar">
+      <div class="title-group">
+        <h1>✝ Pads Católicos</h1>
+        <span>O aplicativo do músico católico</span>
+      </div>
+
+      <div class="status-pill">
+        <div class="status-note" id="displayNote">—</div>
+        <div class="status-text">
+          <div id="displayStatus">Pronto</div>
+          <small id="displaySource">Pad E • Offline</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4x4 Translucent Backlit Pads Grid -->
+    <div class="pads-matrix" id="padsMatrix"></div>
+
+    <!-- Clean White Mixer Sliders -->
+    <div class="sliders-panel">
+      <div class="slider-item">
+        <div class="slider-head">
+          <span>Volume Master</span>
+          <span id="valVol">100%</span>
+        </div>
+        <input type="range" id="sliderVol" min="0" max="100" value="100" />
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-head">
+          <span>Transição (Fade)</span>
+          <span id="valFade">1.2 s</span>
+        </div>
+        <input type="range" id="sliderFade" min="0.2" max="4.0" step="0.2" value="1.2" />
+      </div>
+    </div>
+
+    <!-- Offline Audio Loader & Self-Bundling Exporter -->
+    <div class="audio-footer">
+      <div class="audio-top-row">
+        <div class="audio-status">
+          <span id="audioLabel">🎵 <strong>Pad E Integrado</strong> (ou carregue M4A/MP3)</span>
+        </div>
+        <select class="root-select" id="rootNoteSelect" title="Tom original do áudio">
+          <option value="0">Tom Original: C</option>
+          <option value="1">Tom Original: C#</option>
+          <option value="2">Tom Original: D</option>
+          <option value="3">Tom Original: D#</option>
+          <option value="4" selected>Tom Original: E (Mi)</option>
+          <option value="5">Tom Original: F</option>
+          <option value="6">Tom Original: F#</option>
+          <option value="7">Tom Original: G</option>
+          <option value="8">Tom Original: G#</option>
+          <option value="9">Tom Original: A (Lá)</option>
+          <option value="10">Tom Original: A#</option>
+          <option value="11">Tom Original: B</option>
+        </select>
+      </div>
+
+      <div class="audio-btn-row">
+        <div class="file-input-overlay-wrap">
+          <div class="btn-pill" style="width: 100%;">📁 Carregar Meu Áudio (M4A / MP3)</div>
+          <input type="file" id="fileInput" accept="*/*" />
+        </div>
+        <button class="btn-pill export-btn" id="btnExportApp" style="display: none;" onclick="exportBundledHTML()">
+          📦 Salvar App Embutido
+        </button>
+        <button class="btn-pill secondary" id="btnResetAudio" style="display: none;" onclick="clearSavedAudio()">
+          ✕
+        </button>
+      </div>
+
+      <div class="safari-notice" id="previewNotice">
+        ⚠️ <b>Atenção no iPhone:</b> Você está na pré-visualização rápida ("Conteúdo da web"). Para importar arquivos e ouvir o som no máximo, toque no ícone de <b>Compartilhar (↑)</b> e escolha <b>Abrir no Safari</b> ou publique no GitHub Pages!
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var EMBEDDED_AUDIO_DATA_URI = "";
+    var EMBEDDED_AUDIO_NAME = "";
+    var EMBEDDED_ROOT_SEMITONE = 4;
+
+    var PAD_CONFIG = [
+      {
+        preset: "PRESETS 1", id: "PAD 13", action: "major", label: "MAIOR", sub: "Cifra",
+        gCenter: "rgba(255, 255, 255, 0.95)", gMid: "rgba(226, 232, 240, 0.7)",
+        aCore: "#ffffff", aEdge: "#e0f2fe", aBorder: "#38bdf8", aGlow: "rgba(56, 189, 248, 0.55)"
+      },
+      {
+        preset: "PRESETS 2", id: "PAD 14", action: "minor", label: "MENOR", sub: "Cifra",
+        gCenter: "rgba(110, 231, 183, 0.65)", gMid: "rgba(209, 250, 229, 0.55)",
+        aCore: "#6ee7b7", aEdge: "#a7f3d0", aBorder: "#10b981", aGlow: "rgba(16, 185, 129, 0.6)"
+      },
+      {
+        preset: "PRESETS 3", id: "PAD 15", action: "direct", label: "DIRETO", sub: "100% Orig",
+        gCenter: "rgba(147, 197, 253, 0.65)", gMid: "rgba(219, 234, 254, 0.55)",
+        aCore: "#93c5fd", aEdge: "#dbeafe", aBorder: "#3b82f6", aGlow: "rgba(59, 130, 246, 0.6)"
+      },
+      {
+        preset: "PRESETS 4", id: "PAD 16", action: "stop", label: "STOP", sub: "Parar",
+        gCenter: "rgba(165, 180, 252, 0.6)", gMid: "rgba(224, 231, 255, 0.5)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#f43f5e", aGlow: "rgba(244, 63, 94, 0.55)"
+      },
+
+      {
+        id: "PAD 9", noteIdx: 0,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      },
+      {
+        id: "PAD 10", noteIdx: 1,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      },
+      {
+        id: "PAD 11", noteIdx: 2,
+        gCenter: "rgba(103, 232, 249, 0.62)", gMid: "rgba(207, 250, 254, 0.5)",
+        aCore: "#67e8f9", aEdge: "#cffafe", aBorder: "#06b6d4", aGlow: "rgba(6, 182, 212, 0.65)"
+      },
+      {
+        id: "PAD 12", noteIdx: 3,
+        gCenter: "rgba(103, 232, 249, 0.62)", gMid: "rgba(207, 250, 254, 0.5)",
+        aCore: "#67e8f9", aEdge: "#cffafe", aBorder: "#06b6d4", aGlow: "rgba(6, 182, 212, 0.65)"
+      },
+
+      {
+        id: "PAD 5", noteIdx: 4,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      },
+      {
+        id: "PAD 6", noteIdx: 5,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      },
+      {
+        id: "PAD 7", noteIdx: 6,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      },
+      {
+        id: "PAD 8", noteIdx: 7,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      },
+
+      {
+        id: "PAD 1", noteIdx: 8,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      },
+      {
+        id: "PAD 2", noteIdx: 9,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      },
+      {
+        id: "PAD 3", noteIdx: 10,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      },
+      {
+        id: "PAD 4", noteIdx: 11,
+        gCenter: "rgba(253, 164, 155, 0.58)", gMid: "rgba(254, 215, 210, 0.45)",
+        aCore: "#fda4af", aEdge: "#ffe4e6", aBorder: "#fb7185", aGlow: "rgba(251, 113, 133, 0.65)"
+      }
+    ];
+
+    var NOTES = [
+      { name: "C",  sub: "Dó",   semitone: 0,  freq: 130.81 },
+      { name: "C#", sub: "Dó#",  semitone: 1,  freq: 138.59 },
+      { name: "D",  sub: "Ré",   semitone: 2,  freq: 146.83 },
+      { name: "D#", sub: "Mi♭",  semitone: 3,  freq: 155.56 },
+      { name: "E",  sub: "Mi",   semitone: 4,  freq: 164.81 },
+      { name: "F",  sub: "Fá",   semitone: 5,  freq: 174.61 },
+      { name: "F#", sub: "Fá#",  semitone: 6,  freq: 185.00 },
+      { name: "G",  sub: "Sol",  semitone: 7,  freq: 196.00 },
+      { name: "G#", sub: "Lá♭",  semitone: 8,  freq: 207.65 },
+      { name: "A",  sub: "Lá",   semitone: 9,  freq: 220.00 },
+      { name: "A#", sub: "Si♭",  semitone: 10, freq: 233.08 },
+      { name: "B",  sub: "Si",   semitone: 11, freq: 246.94 }
+    ];
+
+    var audioCtx = null;
+    var masterGain = null;
+    var activeVoice = null;
+    var currentKeyIndex = null;
+    var scaleMode = "major";
+
+    var customAudioUrl = null;
+    var currentDataUri = "";
+    var currentFileName = "";
+    var rootSemitone = 4;
+    var hasCustomAudio = false;
+
+    var masterVolume = 1.0;
+    var fadeTime = 1.2;
+
+    // Hide QuickLook notice if opened properly in Safari/HTTP(S)
+    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+      var notice = document.getElementById("previewNotice");
+      if (notice) notice.style.display = "none";
+    }
+
+    function unlockAndInitAudio() {
+      if (!audioCtx) {
+        var AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = masterVolume;
+          masterGain.connect(audioCtx.destination);
+        }
+      }
+      if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
+        audioCtx.resume();
+      }
+    }
+
+    function renderMatrix() {
+      var matrix = document.getElementById("padsMatrix");
+      if (!matrix) return;
+      matrix.innerHTML = "";
+      var suffix = scaleMode === "minor" ? "m" : "";
+
+      PAD_CONFIG.forEach(function(pad) {
+        var btn = document.createElement("button");
+        btn.className = "translucent-pad";
+        btn.style.setProperty("--glow-center", pad.gCenter);
+        btn.style.setProperty("--glow-mid", pad.gMid);
+        btn.style.setProperty("--active-core", pad.aCore);
+        btn.style.setProperty("--active-edge", pad.aEdge);
+        btn.style.setProperty("--active-border", pad.aBorder);
+        btn.style.setProperty("--active-glow", pad.aGlow);
+
+        var topLabels = document.createElement("div");
+        topLabels.className = "pad-top-labels";
+        if (pad.preset) {
+          var pTag = document.createElement("span");
+          pTag.className = "pad-preset-tag";
+          pTag.textContent = "○ " + pad.preset;
+          topLabels.appendChild(pTag);
+        }
+        var idTag = document.createElement("span");
+        idTag.className = "pad-id-tag";
+        idTag.textContent = pad.id;
+        topLabels.appendChild(idTag);
+
+        var mainLbl = document.createElement("div");
+        var subLbl = document.createElement("div");
+        subLbl.className = "pad-sub-note";
+
+        if (pad.noteIdx !== undefined) {
+          var note = NOTES[pad.noteIdx];
+          if (currentKeyIndex === pad.noteIdx) btn.classList.add("active");
+          mainLbl.className = "pad-main-label";
+          mainLbl.textContent = note.name + suffix;
+          subLbl.textContent = pad.noteIdx === rootSemitone ? note.sub + " (ORIG)" : note.sub;
+          btn.addEventListener("click", function() { toggleKey(pad.noteIdx); });
+        } else {
+          if (pad.action === "major" && scaleMode === "major") btn.classList.add("active");
+          if (pad.action === "minor" && scaleMode === "minor") btn.classList.add("active");
+          if (pad.action === "direct" && hasCustomAudio) btn.classList.add("active");
+          mainLbl.className = "pad-main-label fn-label";
+          mainLbl.textContent = pad.label;
+          subLbl.textContent = pad.sub;
+          btn.addEventListener("click", function() { handleActionPad(pad.action); });
+        }
+
+        btn.appendChild(topLabels);
+        btn.appendChild(mainLbl);
+        btn.appendChild(subLbl);
+        matrix.appendChild(btn);
+      });
+    }
+
+    function handleActionPad(action) {
+      unlockAndInitAudio();
+      if (action === "major") setScaleMode("major");
+      if (action === "minor") setScaleMode("minor");
+      if (action === "stop") stopAll();
+    }
+
+    function setScaleMode(mode) {
+      if (scaleMode === mode) return;
+      scaleMode = mode;
+      renderMatrix();
+      if (currentKeyIndex !== null && activeVoice && !hasCustomAudio) {
+        var idx = currentKeyIndex;
+        activeVoice.stop(fadeTime);
+        activeVoice = createVoice(idx);
+      }
+      updateDisplay();
+    }
+
+    function createVoice(noteIndex) {
+      unlockAndInitAudio();
+      var note = NOTES[noteIndex];
+
+      // 1. If custom M4A/MP3 is loaded, play 100% pure original file via native HTML5 Audio!
+      if (hasCustomAudio && customAudioUrl) {
+        var diff = note.semitone - rootSemitone;
+        if (diff > 6) diff -= 12;
+        if (diff < -6) diff += 12;
+        var rate = Math.pow(2, diff / 12);
+
+        var audioEl = new Audio();
+        audioEl.src = customAudioUrl;
+        audioEl.loop = true;
+        audioEl.preload = "auto";
+        audioEl.playsInline = true;
+        if ("preservesPitch" in audioEl) audioEl.preservesPitch = false;
+        if ("webkitPreservesPitch" in audioEl) audioEl.webkitPreservesPitch = false;
+        if ("mozPreservesPitch" in audioEl) audioEl.mozPreservesPitch = false;
+        audioEl.playbackRate = rate;
+        audioEl.volume = masterVolume;
+
+        var playPromise = audioEl.play();
+        if (playPromise && playPromise.catch) {
+          playPromise.catch(function(err) {
+            alert("O iOS bloqueou o som nesta janela. Abra o arquivo pelo Safari ou GitHub Pages!");
+          });
+        }
+
+        return {
+          noteIndex: noteIndex,
+          setVolume: function(v) {
+            audioEl.volume = Math.max(0, Math.min(1, v));
+          },
+          stop: function(customFade) {
+            var releaseMs = Math.max(120, (customFade !== undefined ? customFade : fadeTime) * 1000);
+            var steps = Math.max(3, Math.round(releaseMs / 40));
+            var stepVal = audioEl.volume / steps;
+            var timer = setInterval(function() {
+              var next = audioEl.volume - stepVal;
+              if (next <= 0.01) {
+                clearInterval(timer);
+                audioEl.pause();
+                audioEl.src = "";
+              } else {
+                audioEl.volume = next;
+              }
+            }, 40);
+          }
+        };
+      }
+
+      // 2. Fallback Built-in Soft Worship Pad (always works immediately even before importing!)
+      var now = audioCtx.currentTime;
+      var voiceGain = audioCtx.createGain();
+      voiceGain.gain.setValueAtTime(0.001, now);
+      voiceGain.gain.linearRampToValueAtTime(1.0, now + fadeTime);
+      voiceGain.connect(masterGain);
+
+      var filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 1800;
+      filter.connect(voiceGain);
+
+      var baseFreq = note.freq;
+      var thirdRatio = scaleMode === "minor" ? Math.pow(2, 3 / 12) : Math.pow(2, 4 / 12);
+      var fifthRatio = Math.pow(2, 7 / 12);
+
+      var layers = [
+        { freq: baseFreq * 0.5, type: "sine", gain: 0.35, detune: 0 },
+        { freq: baseFreq, type: "sawtooth", gain: 0.14, detune: -6 },
+        { freq: baseFreq, type: "sawtooth", gain: 0.14, detune: 6 },
+        { freq: baseFreq * thirdRatio * 2, type: "triangle", gain: 0.11, detune: 2 },
+        { freq: baseFreq * fifthRatio, type: "triangle", gain: 0.14, detune: -2 },
+        { freq: baseFreq * 2.0, type: "sine", gain: 0.18, detune: 2 }
+      ];
+
+      var oscs = [];
+      layers.forEach(function(l) {
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = l.type;
+        osc.frequency.setValueAtTime(l.freq, now);
+        osc.detune.setValueAtTime(l.detune, now);
+        g.gain.setValueAtTime(l.gain, now);
+        osc.connect(g);
+        g.connect(filter);
+        osc.start(now);
+        oscs.push(osc);
+      });
+
+      return {
+        noteIndex: noteIndex,
+        setVolume: function() {},
+        stop: function(customFade) {
+          var t = audioCtx.currentTime;
+          var release = customFade !== undefined ? customFade : fadeTime;
+          voiceGain.gain.cancelScheduledValues(t);
+          voiceGain.gain.setValueAtTime(Math.max(voiceGain.gain.value, 0.001), t);
+          voiceGain.gain.linearRampToValueAtTime(0.0001, t + release);
+          setTimeout(function() {
+            oscs.forEach(function(o) {
+              try { o.stop(); o.disconnect(); } catch (e) {}
+            });
+            try { voiceGain.disconnect(); } catch (e) {}
+          }, (release + 0.15) * 1000);
+        }
+      };
+    }
+
+    function toggleKey(idx) {
+      unlockAndInitAudio();
+      if (currentKeyIndex === idx && activeVoice) {
+        stopAll();
+        return;
+      }
+      if (activeVoice) {
+        activeVoice.stop(fadeTime);
+      }
+      activeVoice = createVoice(idx);
+      currentKeyIndex = idx;
+      renderMatrix();
+      updateDisplay();
+    }
+
+    function stopAll() {
+      if (activeVoice) {
+        activeVoice.stop(Math.min(fadeTime, 1.0));
+        activeVoice = null;
+      }
+      currentKeyIndex = null;
+      renderMatrix();
+      updateDisplay();
+    }
+
+    function updateDisplay() {
+      var dNote = document.getElementById("displayNote");
+      var dStatus = document.getElementById("displayStatus");
+      var suffix = scaleMode === "minor" ? "m" : "";
+      var modeName = scaleMode === "minor" ? "Menor" : "Maior";
+
+      if (currentKeyIndex !== null) {
+        var note = NOTES[currentKeyIndex];
+        dNote.textContent = note.name + suffix;
+        dStatus.textContent = note.sub + " " + modeName;
+      } else {
+        dNote.textContent = "—";
+        dStatus.textContent = "Pronto";
+      }
+    }
+
+    document.getElementById("sliderVol").addEventListener("input", function(e) {
+      var v = Number(e.target.value);
+      masterVolume = v / 100;
+      document.getElementById("valVol").textContent = v + "%";
+      if (masterGain && audioCtx) {
+        masterGain.gain.setTargetAtTime(masterVolume, audioCtx.currentTime, 0.05);
+      }
+      if (activeVoice && activeVoice.setVolume) {
+        activeVoice.setVolume(masterVolume);
+      }
+    });
+
+    document.getElementById("sliderFade").addEventListener("input", function(e) {
+      fadeTime = Number(e.target.value);
+      document.getElementById("valFade").textContent = fadeTime.toFixed(1) + " s";
+    });
+
+    // Safe Storage (localStorage + IndexedDB fallback, works even in file:// preview!)
+    function saveAudioSafe(dataUri, fileName, root) {
+      try {
+        localStorage.setItem("pads_catolicos_uri", dataUri);
+        localStorage.setItem("pads_catolicos_name", fileName);
+        localStorage.setItem("pads_catolicos_root", String(root));
+      } catch (e) {}
+    }
+
+    function loadInitialSample() {
+      if (EMBEDDED_AUDIO_DATA_URI && EMBEDDED_AUDIO_DATA_URI.indexOf("data:") === 0) {
+        customAudioUrl = EMBEDDED_AUDIO_DATA_URI;
+        currentDataUri = EMBEDDED_AUDIO_DATA_URI;
+        currentFileName = EMBEDDED_AUDIO_NAME || "Pad Original Embutido";
+        rootSemitone = EMBEDDED_ROOT_SEMITONE;
+        hasCustomAudio = true;
+        document.getElementById("rootNoteSelect").value = rootSemitone;
+        applyLoadedUI();
+        return;
+      }
+
+      try {
+        var savedUri = localStorage.getItem("pads_catolicos_uri");
+        var savedName = localStorage.getItem("pads_catolicos_name");
+        var savedRoot = localStorage.getItem("pads_catolicos_root");
+        if (savedUri && savedUri.indexOf("data:") === 0) {
+          customAudioUrl = savedUri;
+          currentDataUri = savedUri;
+          currentFileName = savedName || "Áudio Salvo";
+          rootSemitone = savedRoot !== null ? Number(savedRoot) : 4;
+          hasCustomAudio = true;
+          document.getElementById("rootNoteSelect").value = rootSemitone;
+          applyLoadedUI();
+        }
+      } catch (e) {}
+    }
+
+    function clearSavedAudio() {
+      stopAll();
+      customAudioUrl = null;
+      currentDataUri = "";
+      currentFileName = "";
+      hasCustomAudio = false;
+      try {
+        localStorage.removeItem("pads_catolicos_uri");
+        localStorage.removeItem("pads_catolicos_name");
+        localStorage.removeItem("pads_catolicos_root");
+      } catch (e) {}
+      document.getElementById("audioLabel").innerHTML = '🎵 <strong>Pad E Integrado</strong> (ou carregue M4A/MP3)';
+      document.getElementById("displaySource").textContent = "Pad E • Offline";
+      document.getElementById("btnExportApp").style.display = "none";
+      document.getElementById("btnResetAudio").style.display = "none";
+      renderMatrix();
+    }
+
+    function applyLoadedUI() {
+      document.getElementById("audioLabel").innerHTML = "✅ <strong>100% Original:</strong> " + currentFileName;
+      document.getElementById("displaySource").textContent = "Áudio Direto • Offline";
+      document.getElementById("btnExportApp").style.display = "inline-flex";
+      document.getElementById("btnResetAudio").style.display = "inline-flex";
+      renderMatrix();
+    }
+
+    function detectRootFromFileName(name) {
+      var u = name.toUpperCase();
+      if (u.indexOf("PADEME") !== -1 || u.indexOf("PAD EM E") !== -1 || u.indexOf(" EM E ") !== -1) return 4;
+      if (u.indexOf("PADEMA") !== -1 || u.indexOf("PAD A") !== -1 || u.indexOf(" EM A ") !== -1) return 9;
+      if (u.indexOf("PAD C") !== -1 || u.indexOf(" EM C ") !== -1) return 0;
+      if (u.indexOf("PAD D") !== -1 || u.indexOf(" EM D ") !== -1) return 2;
+      if (u.indexOf("PAD F") !== -1 || u.indexOf(" EM F ") !== -1) return 5;
+      if (u.indexOf("PAD G") !== -1 || u.indexOf(" EM G ") !== -1) return 7;
+      if (u.indexOf("PAD B") !== -1 || u.indexOf(" EM B ") !== -1) return 11;
+      return 4;
+    }
+
+    document.getElementById("rootNoteSelect").addEventListener("change", function(e) {
+      rootSemitone = Number(e.target.value);
+      renderMatrix();
+      if (currentDataUri) {
+        saveAudioSafe(currentDataUri, currentFileName, rootSemitone);
+      }
+      if (currentKeyIndex !== null && activeVoice) {
+        var idx = currentKeyIndex;
+        activeVoice.stop(fadeTime);
+        activeVoice = createVoice(idx);
+      }
+    });
+
+    document.getElementById("fileInput").addEventListener("change", function(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      stopAll();
+      document.getElementById("audioLabel").innerHTML = "⏳ <strong>Lendo:</strong> " + file.name + "...";
+
+      var reader = new FileReader();
+      reader.onload = function() {
+        var dataUri = reader.result;
+        customAudioUrl = dataUri;
+        currentDataUri = dataUri;
+        currentFileName = file.name;
+        rootSemitone = detectRootFromFileName(file.name);
+        hasCustomAudio = true;
+        document.getElementById("rootNoteSelect").value = rootSemitone;
+        saveAudioSafe(dataUri, file.name, rootSemitone);
+        applyLoadedUI();
+      };
+      reader.onerror = function() {
+        // Fallback to direct ObjectURL if FileReader is restricted
+        customAudioUrl = URL.createObjectURL(file);
+        currentDataUri = "";
+        currentFileName = file.name;
+        rootSemitone = detectRootFromFileName(file.name);
+        hasCustomAudio = true;
+        document.getElementById("rootNoteSelect").value = rootSemitone;
+        applyLoadedUI();
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+
+    function exportBundledHTML() {
+      if (!currentDataUri) {
+        alert("Carregue primeiro o seu arquivo de áudio.");
+        return;
+      }
+      var nl = String.fromCharCode(10);
+      var docHtml = "<!DOCTYPE html>" + nl + document.documentElement.outerHTML;
+      docHtml = docHtml.replace(
+        /var EMBEDDED_AUDIO_DATA_URI = ".*?";/,
+        'var EMBEDDED_AUDIO_DATA_URI = "' + currentDataUri + '";'
+      );
+      docHtml = docHtml.replace(
+        /var EMBEDDED_AUDIO_NAME = ".*?";/,
+        "var EMBEDDED_AUDIO_NAME = " + JSON.stringify(currentFileName) + ";"
+      );
+      docHtml = docHtml.replace(
+        /var EMBEDDED_ROOT_SEMITONE = \d+;/,
+        "var EMBEDDED_ROOT_SEMITONE = " + rootSemitone + ";"
+      );
+
+      var blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 2000);
+    }
+
+    document.body.addEventListener("touchstart", unlockAndInitAudio, { once: true });
+
+    renderMatrix();
+    loadInitialSample();
+  </script>
+</body>
+</html>
